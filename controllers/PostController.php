@@ -1,17 +1,19 @@
 <?php
 
-
 namespace app\controllers;
 use app\models\Post;
 use Yii;
 use yii\web\Controller;
+use yii\data\ActiveDataProvider;
+use yii\widgets\ActiveForm;
 
 class PostController extends Controller
 {
     public function actionInicio()
-    {
+    {   
+        $dataProvider= Post::find()->orderBy('id')->all();
         $message="este es mi index";
-        return $this->render('indexP',['mensaje'=>$message]);
+        return $this->render('indexP',['mensaje'=>$message, 'posts'=>$dataProvider]);
     }
 
     public function actionFormulario()
@@ -40,9 +42,35 @@ class PostController extends Controller
         ]);
     }
 
-    public function actionPost(){
+    public function action(){
         //funcion para subir a la base de datos
         
     }
 
+    public function actionEditpost($id)
+    {
+        // 1. Intentar encontrar el post por su ID. Si no existe, lanzar 404.
+        $model = Post::findOne($id); // Usamos un helper para encontrar el modelo
+        
+        // 2. Procesar el formulario: Si hay datos POST y se cargan
+        if ($model->load(Yii::$app->request->post())) {
+            
+            // 3. Intentar guardar
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', '¡El post ha sido actualizado exitosamente!');
+                return $this->redirect(['inicio']); // Redirigir al listado
+            }
+        }
+
+        // 4. Renderizar el formulario. Si es la primera carga o hay errores de validación.
+        return $this->render('postEdit', [
+            'model' => $model, // El modelo viene cargado con los datos existentes
+        ]);
+    }
+
+    public function actionDelete($id){
+        $post=Post::findOne($id);
+        $post->delete();
+        return $this->redirect("/post/inicio");
+    }
 }
